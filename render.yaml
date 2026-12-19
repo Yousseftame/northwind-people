@@ -1,0 +1,36 @@
+# Render Blueprint: one web service that runs the API AND serves the built React app (D-23, one origin).
+# The database lives on Neon (free, no expiry). Secrets are NOT in this file: `sync: false` makes
+# Render ask for the value in its dashboard when the Blueprint is created.
+services:
+  - type: web
+    name: northwind-people
+    runtime: node
+    plan: free
+    # Keep the app and the Neon database in the same region (latency). Change both together.
+    region: frankfurt
+    # --include=dev: TypeScript, Vite and the Prisma CLI are devDependencies but are needed to BUILD.
+    # db:deploy applies pending migrations (never creates new ones, never resets data).
+    buildCommand: npm ci --include=dev && npm run build && npm run db:deploy -w @ems/api
+    startCommand: npm run start -w @ems/api
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Listen on all interfaces inside the container; Render sets PORT itself.
+      - key: HOST
+        value: 0.0.0.0
+      # One proxy (Render's load balancer) in front: needed for real client IPs (rate limits) and https detection.
+      - key: TRUST_PROXY
+        value: "1"
+      # Relative to apps/api (the start command runs there).
+      - key: WEB_DIST_DIR
+        value: ../web/dist
+      - key: LOG_LEVEL
+        value: info
+      # Neon connection string, e.g. postgresql://user:pass@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # The site's own URL, e.g. https://northwind-people.onrender.com
+      - key: CORS_ORIGIN
+        sync: false

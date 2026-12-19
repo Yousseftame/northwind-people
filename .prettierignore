@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+**/generated
+package-lock.json
+apps/api/prisma/migrations

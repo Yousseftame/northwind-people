@@ -1,0 +1,10 @@
+import { requireRole } from "../../middleware/auth.js";
+import { Router } from "express";
+import * as controller from "./employee.controller.js";
+export const employeeRoutes = Router();
+employeeRoutes.get("/", controller.list);
+employeeRoutes.post("/", requireRole("ADMIN"), controller.create);
+employeeRoutes.get("/stats", controller.stats);
+employeeRoutes.get("/:id", controller.get);
+employeeRoutes.patch("/:id", requireRole("ADMIN"), controller.update);
+employeeRoutes.delete("/:id", requireRole("ADMIN"), controller.remove);
